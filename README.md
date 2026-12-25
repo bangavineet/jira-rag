@@ -2,7 +2,7 @@
 
 The collector runs on Windows. It reads Jira issues, comments, change history and optional attachments through REST API v2, then writes them to PostgreSQL. The collector uses no Copilot credits.
 
-Use the [Enterprise Windows runbook](WINDOWS_RUNBOOK.md) for the complete setup, a one-issue Copilot test, and the daily collection, extraction, and indexing schedule.
+Start with the [two-machine Windows runbook](WINDOWS_RUNBOOK.md) to deploy the PostgreSQL server and Windows client in stages. This README provides component reference information and examples for a local database.
 
 ## Deploy on Windows
 
