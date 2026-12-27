@@ -41,3 +41,13 @@ JOIN jira_extract.current_passages AS p
         AND p.ordinal = e.ordinal AND p.text_hash = e.text_hash
 JOIN jira_ingest.issues AS issue
     ON issue.cloud_id = p.cloud_id AND issue.profile = p.profile AND issue.issue_id = p.issue_id;
+
+-- One row per collected issue. Grant reporting access to this view instead of the raw Jira tables.
+CREATE OR REPLACE VIEW jira_index.reporting_issues AS
+SELECT cloud_id, profile, issue_id, project_key, issue_type, updated_at,
+       NULLIF(btrim(payload #>> '{fields,status,name}'), '') AS status,
+       NULLIF(btrim(payload #>> '{fields,priority,name}'), '') AS priority,
+       CASE WHEN (payload #>> '{fields,created}') ~
+            '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:?[0-9]{2})$'
+            THEN payload #>> '{fields,created}' END AS created_value
+FROM jira_ingest.issues;

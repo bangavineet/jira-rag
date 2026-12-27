@@ -11,6 +11,7 @@ from pgvector import Vector
 from pgvector.psycopg import register_vector
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.sql import SQL
 from psycopg.types.json import Jsonb
 
 from jira_indexing.model import Encoder, LocalEncoder
@@ -25,6 +26,13 @@ STOP_WORDS = frozenset(
     "is it me of on or our please show that the their this to was we were what "
     "when where which who will with would you your".split()
 )
+
+
+def scoped_query(filename: str):
+    queries = files("jira_search")
+    return SQL(queries.joinpath(filename).read_text(encoding="utf-8")).format(
+        application_rule=SQL(queries.joinpath("application_rule.sql").read_text(encoding="utf-8")),
+    )
 
 
 @dataclass(frozen=True)
@@ -146,7 +154,7 @@ def search(
             if active["model_fingerprint"] != model.fingerprint or active["dimensions"] != model.dimensions:
                 raise ValueError("The configured model does not match this collection's active index")
             rows = db.execute(
-                files("jira_search").joinpath("query.sql").read_text(encoding="utf-8"),
+                scoped_query("query.sql"),
                 {
                     "profile": settings.profile, "model": model.fingerprint, "dimensions": model.dimensions,
                     "projects": [project.strip().upper() for project in projects],
