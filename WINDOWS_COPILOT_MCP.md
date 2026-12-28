@@ -27,11 +27,32 @@ JIRA_MCP_APPLICATIONS='{"Payments":[{"projects":["PAY"]}]}'
 
    > What happened in PAY-241? Show me the Jira link and one comment or other source that explains the defect.
 
-**Check** — Expand the tool call. The agent should select `get_jira_issue_detail`, return `found: true`, and cite the expected key and source. Try these prompts with your own application and dates to check the other routes.
+**Check** — Expand the tool call. The agent should select `get_jira_issue_detail`, return `found: true`, and cite the expected key and source. Try these prompts with your own application and dates to check search and reporting.
 
 - “Have we seen checkout timeouts after a retry in Payments?”
-- “What regression scenarios should I cover for checkout retries in Payments?”
 - “How many Payments defects were updated each week in June 2026? Break the counts down by priority.”
+
+### Regression example and the JSON Copilot sends
+
+Select **Jira Defects** and paste this prompt. Replace `Payments` with an application configured in `.env`.
+
+> I’m writing regression tests for Payments checkout retries after a gateway timeout. Use past Jira defects to suggest tests for duplicate charges, lost gateway responses, and timeouts after order creation. Cite the defects behind each test.
+
+Copilot learns the argument format from the input schema that the MCP server publishes through `tools/list`. For `find_jira_regression_evidence`, FastMCP builds the schema from the Python type hints. `application` and `feature` are required strings. `scenarios` is an optional list of strings. Copilot converts the question into arguments like these internally.
+
+```json
+{
+  "application": "Payments",
+  "feature": "Retry checkout after a gateway timeout",
+  "scenarios": [
+    "Duplicate charges after retry",
+    "Lost gateway response",
+    "Timeout after order creation"
+  ]
+}
+```
+
+**Check** — Expand the tool call in chat to see the arguments and scenario results. The tool searches each scenario and merges duplicate issues. Copilot uses the returned Jira references to draft tests and can flag scenarios with little supporting evidence.
 
 ## 3. Check the tools directly
 
@@ -72,7 +93,7 @@ Replace the example Jira key, application and dates with your own. Ask Copilot t
 
 For more issue detail, pass the returned `next_offset` as `offset` with the same filters.
 
-For the report example, compare `total_count` with this query in `psql` on the **DB server**. It matches the example when Payments maps to `PAY`. Use the same project, dates, and time zone in both checks.
+For the report example, compare `total_count` with this query in **pgAdmin Query Tool** on the Windows client, connected to the JiraRAG database. It matches the example when Payments maps to `PAY`. Use the same project, dates, and time zone in both checks.
 
 ```sql
 SELECT count(*) FROM jira_index.reporting_issues
@@ -81,7 +102,7 @@ WHERE profile = 'default' AND project_key = 'PAY'
   AND updated_at <  TIMESTAMPTZ '2026-07-01 00:00:00+05:30';
 ```
 
-Reports default to updated date in UTC. Pass `"date_basis":"created"` to count by creation date. Status and priority come from the latest collected snapshot. For an older install, use [setup step 4](WINDOWS_RUNBOOK.md#4-create-the-tables-and-give-the-programs-access) if the reporting view needs setting up.
+Reports default to updated date in UTC. Pass `"date_basis":"created"` to count by creation date. Status and priority come from the latest collected snapshot. For an older install, use [setup step 3](WINDOWS_RUNBOOK.md#3-create-the-jirarag-tables-and-grant-access) if the reporting view needs setting up.
 
 ## 4. Check a root cause before raising a defect
 
